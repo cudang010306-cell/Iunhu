@@ -1,0 +1,198 @@
+import pygame
+import time
+import random
+
+# Khởi tạo pygame
+pygame.init()
+
+# 1. Cấu hình màu sắc (dùng cho Text và UI)
+WHITE = (255, 255, 255)
+YELLOW = (255, 255, 102)
+BLACK = (0, 0, 0)
+RED = (213, 50, 80)
+GREEN = (0, 255, 0)
+CYAN = (0, 255, 255) # Màu cho Text UI
+
+# 2. Kích thước màn hình (Nâng cấp lên 800x600)
+dis_width = 800
+dis_height = 600
+dis = pygame.display.set_mode((dis_width, dis_height))
+pygame.display.set_caption('Rắn Săn Mồi - Phiên Bản SIÊU CẤP VIP PRO')
+
+clock = pygame.time.Clock()
+
+# Tăng kích thước block để dễ nhìn hình ảnh hơn
+snake_block = 20 
+snake_speed = 10 # Tốc độ ban đầu chậm hơn để dễ điều khiển
+
+# Font chữ chuyên nghiệp hơn
+font_style = pygame.font.SysFont("comicsansms", 30)
+score_font = pygame.font.SysFont("impact", 35)
+
+# --- LOAD HÌNH ẢNH (Phần quan trọng để game "xinh") ---
+try:
+    # Thử load hình nền
+    bg_img = pygame.image.load("background.jpg")
+    bg_img = pygame.transform.scale(bg_img, (dis_width, dis_height))
+
+    # Thử load hình con rắn
+    snake_head_img = pygame.image.load("snake_head.png").convert_alpha()
+    snake_head_img = pygame.transform.scale(snake_head_img, (snake_block, snake_block))
+    
+    snake_body_img = pygame.image.load("snake_body.png").convert_alpha()
+    snake_body_img = pygame.transform.scale(snake_body_img, (snake_block, snake_block))
+
+    # Thử load hình quả táo
+    apple_img = pygame.image.load("apple.png").convert_alpha()
+    apple_img = pygame.transform.scale(apple_img, (snake_block, snake_block))
+    
+    using_assets = True
+except:
+    print("⚠️ CẢNH BÁO: Không tìm thấy file hình ảnh. Game sẽ chạy ở chế độ cơ bản.")
+    using_assets = False
+
+# Hàm hiển thị Score và Level (Cực xinh)
+def show_score(score, level):
+    value = score_font.render("SCORE: " + str(score), True, YELLOW)
+    level_val = score_font.render("LEVEL: " + str(level), True, CYAN)
+    
+    # Tạo nền mờ cho UI
+    ui_bg = pygame.Surface((200, 100))
+    ui_bg.set_alpha(128) # Độ trong suốt
+    ui_bg.fill(BLACK)
+    
+    dis.blit(ui_bg, (dis_width - 210, 10))
+    dis.blit(value, [dis_width - 190, 20])
+    dis.blit(level_val, [dis_width - 190, 60])
+
+# Hàm vẽ rắn bằng hình ảnh (uốn lượn)
+def draw_snake_pro(snake_block, snake_list, head_img, body_img):
+    # Vẽ thân rắn trước
+    for x in snake_list[:-1]:
+        if using_assets:
+            dis.blit(body_img, (x[0], x[1]))
+        else:
+            pygame.draw.rect(dis, GREEN, [x[0], x[1], snake_block, snake_block], border_radius=5)
+
+    # Vẽ đầu rắn cuối cùng (để đè lên thân)
+    head = snake_list[-1]
+    if using_assets:
+        dis.blit(head_img, (head[0], head[1]))
+    else:
+        pygame.draw.rect(dis, YELLOW, [head[0], head[1], snake_block, snake_block], border_radius=10)
+
+
+def message(msg, color):
+    mesg = font_style.render(msg, True, color)
+    dis.blit(mesg, [dis_width / 4, dis_height / 3])
+
+def gameLoop():
+    global snake_speed # Sử dụng biến toàn cục để tăng tốc độ
+
+    game_over = False
+    game_close = False
+
+    x1 = dis_width / 2
+    y1 = dis_height / 2
+
+    x1_change = 0
+    y1_change = 0
+
+    snake_List = []
+    Length_of_snake = 1
+    score = 0
+    level = 1
+    current_speed = snake_speed
+
+    # Đặt mồi
+    foodx = round(random.randrange(0, dis_width - snake_block) / float(snake_block)) * snake_block
+    foody = round(random.randrange(0, dis_height - snake_block) / float(snake_block)) * snake_block
+
+    while not game_over:
+
+        while game_close == True:
+Dis_VIP = dis.fill(BLACK)
+            message("❌ THUA RỒI! Nhấn Q (Thoát) hoặc C (Chơi lại)", RED)
+            show_score(score, level)
+            pygame.display.update()
+
+            for event in pygame.event.get():
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_q:
+                        game_over = True
+                        game_close = False
+                    if event.key == pygame.K_c:
+                        gameLoop()
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                game_over = True
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_LEFT and x1_change == 0:
+                    x1_change = -snake_block
+                    y1_change = 0
+                elif event.key == pygame.K_RIGHT and x1_change == 0:
+                    x1_change = snake_block
+                    y1_change = 0
+                elif event.key == pygame.K_UP and y1_change == 0:
+                    y1_change = -snake_block
+                    x1_change = 0
+                elif event.key == pygame.K_DOWN and y1_change == 0:
+                    y1_change = snake_block
+                    x1_change = 0
+
+        # Kiểm tra đâm tường
+        if x1 >= dis_width or x1 < 0 or y1 >= dis_height or y1 < 0:
+            game_close = True
+        
+        x1 += x1_change
+        y1 += y1_change
+        
+        # --- VẼ GIAO DIỆN "XINH LUNG LINH" ---
+        if using_assets:
+            dis.blit(bg_img, (0, 0)) # Vẽ nền
+            dis.blit(apple_img, (foodx, foody)) # Vẽ táo bằng hình
+        else:
+            dis.fill(BLACK) # Nền đen cơ bản
+            pygame.draw.rect(dis, RED, [foodx, foody, snake_block, snake_block], border_radius=10) # Táo bo góc
+        
+        # Cập nhật thân rắn
+        snake_Head = [x1, y1]
+        snake_List.append(snake_Head)
+        
+        if len(snake_List) > Length_of_snake:
+            del snake_List[0]
+
+        # Kiểm tra tự đâm mình
+        for x in snake_List[:-1]:
+            if x == snake_Head:
+                game_close = True
+
+        # Vẽ con rắn VIP
+        draw_snake_pro(snake_block, snake_List, snake_head_img if using_assets else None, snake_body_img if using_assets else None)
+        
+        # Hiển thị Score và Level
+        show_score(score, level)
+        
+        pygame.display.update()
+
+        # --- XỬ LÝ KHI ĂN MỒI ---
+        if x1 == foodx and y1 == foody:
+            foodx = round(random.randrange(0, dis_width - snake_block) / float(snake_block)) * snake_block
+            foody = round(random.randrange(0, dis_height - snake_block) / float(snake_block)) * snake_block
+            Length_of_snake += 1
+            score += 10
+            
+            # --- CƠ CHẾ LEVEL UP ---
+            if score % 30 == 0: # Cứ mỗi 30 điểm
+                level += 1
+                current_speed += 2 # Tăng tốc
+                print(f"Level Up! Current Speed: {current_speed}")
+
+        clock.tick(current_speed)
+
+    pygame.quit()
+    quit()
+
+# Chạy Game thôi!
+gameLoop()
